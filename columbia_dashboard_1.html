@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Columbia Airlines — Internal Analyst Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy: #0B1D33;
+  --deep: #0F2B46;
+  --teal: #0FA89E;
+  --teal-dim: #0D7A73;
+  --teal-glow: #14D4C8;
+  --coral: #E85D30;
+  --amber: #F0A030;
+  --red: #EF4444;
+  --green: #10B981;
+  --surface: #111E2E;
+  --surface2: #162538;
+  --text: #E8EDF2;
+  --text-dim: #8B9DB5;
+  --text-muted: #5A7089;
+  --border: rgba(255,255,255,0.06);
+  --font-display: 'Fraunces', serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--font-body);
+  background: var(--navy);
+  color: var(--text);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+.noise {
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Nav */
+nav {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(11,29,51,0.85); backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 3rem; height: 56px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+nav .logo { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; letter-spacing: -0.02em; }
+nav .logo span { color: var(--teal); }
+nav .links { display: flex; gap: 2rem; }
+nav .links a { color: var(--text-dim); text-decoration: none; font-size: 0.82rem; font-weight: 500; letter-spacing: 0.02em; transition: color 0.2s; }
+nav .links a:hover { color: var(--teal-glow); }
+
+/* Sections */
+section { position: relative; z-index: 1; padding: 4rem 3rem; }
+.hero { padding: 5rem 3rem 3rem; text-align: center; }
+.hero h1 {
+  font-family: var(--font-display); font-weight: 700; font-size: 3.2rem;
+  letter-spacing: -0.03em; line-height: 1.15; margin-bottom: 0.8rem;
+  background: linear-gradient(135deg, var(--text) 40%, var(--teal-glow));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero p { color: var(--text-dim); font-size: 1.05rem; max-width: 600px; margin: 0 auto; }
+
+/* KPI strip */
+.kpi-strip {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 1px;
+  background: var(--border); border-radius: 16px; overflow: hidden;
+  margin: 2.5rem 0;
+}
+.kpi-card {
+  background: var(--surface); padding: 1.5rem 1.2rem; text-align: center;
+  transition: background 0.3s;
+}
+.kpi-card:hover { background: var(--surface2); }
+.kpi-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; }
+.kpi-value { font-family: var(--font-display); font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; }
+.kpi-sub { font-size: 0.72rem; color: var(--text-dim); margin-top: 0.25rem; }
+.kpi-value.teal { color: var(--teal-glow); }
+.kpi-value.red { color: var(--coral); }
+.kpi-value.green { color: var(--green); }
+.kpi-value.amber { color: var(--amber); }
+
+/* Section titles */
+.section-tag {
+  display: inline-block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.12em; color: var(--teal); margin-bottom: 0.6rem;
+  padding: 0.25rem 0.7rem; border: 1px solid rgba(15,168,158,0.3); border-radius: 100px;
+}
+.section-title {
+  font-family: var(--font-display); font-size: 2rem; font-weight: 700;
+  letter-spacing: -0.02em; margin-bottom: 0.5rem; line-height: 1.2;
+}
+.section-desc { color: var(--text-dim); font-size: 0.92rem; max-width: 560px; margin-bottom: 2rem; }
+
+/* Verdict cards */
+.verdict-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem; }
+.verdict-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  padding: 2rem; position: relative; overflow: hidden;
+  transition: transform 0.3s, border-color 0.3s;
+}
+.verdict-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.12); }
+.verdict-card .badge {
+  display: inline-block; font-size: 0.65rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.1em; padding: 0.2rem 0.6rem; border-radius: 100px; margin-bottom: 1rem;
+}
+.badge-red { background: rgba(239,68,68,0.15); color: #F87171; }
+.badge-green { background: rgba(16,185,129,0.15); color: #34D399; }
+.badge-teal { background: rgba(15,168,158,0.15); color: var(--teal-glow); }
+.badge-amber { background: rgba(240,160,48,0.15); color: #FBBF24; }
+.verdict-card h3 { font-family: var(--font-display); font-size: 1.3rem; font-weight: 600; margin-bottom: 0.5rem; letter-spacing: -0.01em; }
+.verdict-card p { color: var(--text-dim); font-size: 0.85rem; line-height: 1.6; }
+.verdict-stat { font-family: var(--font-display); font-size: 2.8rem; font-weight: 700; margin: 0.5rem 0; letter-spacing: -0.03em; }
+.verdict-stat.red { color: var(--coral); }
+.verdict-stat.green { color: var(--green); }
+.verdict-stat.teal { color: var(--teal-glow); }
+.verdict-stat.amber { color: var(--amber); }
+
+/* Data table */
+.data-table-wrap {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+  overflow: hidden; margin-bottom: 2rem;
+}
+.data-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.data-table thead { background: var(--surface2); }
+.data-table th {
+  padding: 0.8rem 1rem; text-align: left; font-weight: 600; font-size: 0.72rem;
+  text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+.data-table td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: rgba(255,255,255,0.02); }
+.data-table .val { font-family: var(--font-display); font-weight: 600; }
+.data-table .val.red { color: var(--coral); }
+.data-table .val.green { color: var(--green); }
+.data-table .val.teal { color: var(--teal-glow); }
+
+/* Big insight callout */
+.insight-callout {
+  background: linear-gradient(135deg, var(--surface2), var(--surface));
+  border: 1px solid var(--border); border-radius: 20px;
+  padding: 2.5rem; text-align: center; margin: 2rem 0;
+  position: relative; overflow: hidden;
+}
+.insight-callout::before {
+  content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+  background: radial-gradient(circle at 50% 50%, rgba(15,168,158,0.06) 0%, transparent 60%);
+  pointer-events: none;
+}
+.insight-callout .big-number {
+  font-family: var(--font-display); font-size: 4.5rem; font-weight: 700;
+  letter-spacing: -0.04em; line-height: 1;
+  background: linear-gradient(135deg, var(--teal-glow), var(--amber));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.insight-callout .big-label {
+  font-size: 1rem; color: var(--text-dim); margin-top: 0.5rem; max-width: 500px;
+  margin-left: auto; margin-right: auto;
+}
+
+/* Recommendation cards */
+.rec-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.rec-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 1.5rem; position: relative; overflow: hidden;
+  transition: transform 0.3s, border-color 0.3s;
+}
+.rec-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.1); }
+.rec-card .rec-num {
+  font-family: var(--font-display); font-size: 2.5rem; font-weight: 700;
+  opacity: 0.08; position: absolute; top: 0.5rem; right: 1rem;
+}
+.rec-card h4 { font-size: 0.9rem; font-weight: 600; margin-bottom: 0.5rem; }
+.rec-card p { font-size: 0.78rem; color: var(--text-dim); line-height: 1.55; }
+
+/* Comparison section */
+.compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin: 2rem 0; }
+.compare-card {
+  background: var(--surface); border-radius: 16px; border: 1px solid var(--border);
+  padding: 2rem; position: relative;
+}
+.compare-card.highlight { border-color: rgba(15,168,158,0.4); }
+.compare-card.highlight::after {
+  content: 'RECOMMENDED'; position: absolute; top: 1rem; right: 1rem;
+  font-size: 0.6rem; font-weight: 700; letter-spacing: 0.1em;
+  padding: 0.2rem 0.5rem; border-radius: 100px;
+  background: rgba(15,168,158,0.15); color: var(--teal-glow);
+}
+.compare-card h3 {
+  font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; margin-bottom: 1.2rem;
+}
+.compare-card .metric-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.82rem; }
+.compare-card .metric-row:last-child { border-bottom: none; }
+.compare-card .metric-label { color: var(--text-dim); }
+.compare-card .metric-val { font-weight: 600; }
+
+/* Loyalty scenario */
+.scenario-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2rem 0; }
+.scenario-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 1.5rem; text-align: center; transition: transform 0.3s;
+}
+.scenario-card:hover { transform: translateY(-2px); }
+.scenario-card.featured { border-color: rgba(15,168,158,0.4); background: var(--surface2); }
+.scenario-card .sc-tag { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.5rem; }
+.scenario-card .sc-amount { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; }
+.scenario-card .sc-per { font-size: 0.78rem; color: var(--text-dim); margin: 0.2rem 0 0.5rem; }
+.scenario-card .sc-compare { font-size: 0.72rem; color: var(--teal); }
+
+/* Footer */
+footer {
+  padding: 2rem 3rem; text-align: center; font-size: 0.72rem; color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+/* Animations */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+.animate { animation: fadeUp 0.6s ease-out both; }
+.d1 { animation-delay: 0.1s; } .d2 { animation-delay: 0.2s; } .d3 { animation-delay: 0.3s; }
+.d4 { animation-delay: 0.4s; } .d5 { animation-delay: 0.5s; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  section { padding: 2.5rem 1.5rem; }
+  nav { padding: 0 1.5rem; }
+  .hero h1 { font-size: 2.2rem; }
+  .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+  .verdict-grid, .compare-row { grid-template-columns: 1fr; }
+  .rec-grid { grid-template-columns: 1fr 1fr; }
+  .scenario-strip { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="noise"></div>
+
+<nav>
+  <div class="logo"><span>Columbia</span> Airlines</div>
+  <div class="links">
+    <a href="#recommendations">Recommendations</a>
+    <a href="#background">Background</a>
+    <a href="#analysis">Analysis</a>
+    <a href="#findings">Findings</a>
+  </div>
+</nav>
+
+<!-- ============================================================ -->
+<!-- PART 1: EXECUTIVE SUMMARY OF RECOMMENDATIONS                 -->
+<!-- ============================================================ -->
+
+<section class="hero" id="recommendations">
+  <div class="section-tag animate">Executive Summary</div>
+  <h1 class="animate d1">Cut advertising. Launch a<br>loyalty program. Grow business travel.</h1>
+  <p class="animate d2">Our analysis of 3,389 Columbia flights reveals that advertising destroys margins, while a loyalty program could generate more revenue than our entire current operating profit.</p>
+
+  <div class="rec-grid animate d3" style="margin-top: 2.5rem;">
+    <div class="rec-card" style="border-top: 3px solid var(--coral);">
+      <div class="rec-num">01</div>
+      <h4>Cut Billboard Advertising</h4>
+      <p>Billboard consumes 115% of margin. Only 25.9% of flights break even. Cutting billboards frees ~$2.4M/day in improved profit.</p>
+    </div>
+    <div class="rec-card" style="border-top: 3px solid var(--coral);">
+      <div class="rec-num">02</div>
+      <h4>Eliminate TV Advertising</h4>
+      <p>TV requires $202,500 revenue/flight to break even. Columbia averages $63,104. Zero flights clear the threshold. This is not a close call.</p>
+    </div>
+    <div class="rec-card" style="border-top: 3px solid var(--teal);">
+      <div class="rec-num">03</div>
+      <h4>Launch Loyalty Program</h4>
+      <p>Spend-based points + co-branded credit card. Even at $3/pax, this generates $390M annually. At $8/pax, it exceeds entire current operating profit.</p>
+    </div>
+    <div class="rec-card" style="border-top: 3px solid var(--green);">
+      <div class="rec-num">04</div>
+      <h4>Grow Business Travelers</h4>
+      <p>Business fares are 2.7x leisure. The downturn proves the math: shifting mix toward business increases revenue despite lower volume.</p>
+    </div>
+  </div>
+
+  <div class="kpi-strip animate d4">
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Profit / Flight</div>
+      <div class="kpi-value teal">$567</div>
+      <div class="kpi-sub">Pre-downturn baseline</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Billboard ROI</div>
+      <div class="kpi-value red">$0.58</div>
+      <div class="kpi-sub">Not significant (p = 0.47)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">TV Flights</div>
+      <div class="kpi-value red">1</div>
+      <div class="kpi-sub">Loss of -$1,821</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Post-Downturn</div>
+      <div class="kpi-value green">+28.4%</div>
+      <div class="kpi-sub">Profit increase via mix shift</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Loyalty Opportunity</div>
+      <div class="kpi-value amber">$1.04B</div>
+      <div class="kpi-sub">At $8 / passenger</div>
+    </div>
+  </div>
+
+  <div class="compare-row animate d5" style="margin-top: 2rem;">
+    <div class="compare-card">
+      <h3 style="color: var(--coral);">Billboard Advertising</h3>
+      <div class="metric-row"><span class="metric-label">Revenue mechanism</span><span class="metric-val">$1,450 fixed cost / flight</span></div>
+      <div class="metric-row"><span class="metric-label">Tied to flights?</span><span class="metric-val" style="color:var(--coral);">Yes</span></div>
+      <div class="metric-row"><span class="metric-label">Avg profit impact</span><span class="metric-val" style="color:var(--coral);">$0.58 / flight</span></div>
+      <div class="metric-row"><span class="metric-label">Margin impact</span><span class="metric-val" style="color:var(--coral);">Consumes 115%</span></div>
+      <div class="metric-row"><span class="metric-label">Creates loyalty?</span><span class="metric-val" style="color:var(--coral);">No</span></div>
+      <div class="metric-row"><span class="metric-label">Scalability</span><span class="metric-val">Linear cost per flight</span></div>
+    </div>
+    <div class="compare-card highlight">
+      <h3 style="color: var(--teal-glow);">Loyalty Program</h3>
+      <div class="metric-row"><span class="metric-label">Revenue mechanism</span><span class="metric-val">$8 per pax, all spending</span></div>
+      <div class="metric-row"><span class="metric-label">Tied to flights?</span><span class="metric-val" style="color:var(--green);">No (card swipes anywhere)</span></div>
+      <div class="metric-row"><span class="metric-label">Avg profit impact</span><span class="metric-val" style="color:var(--green);">~$1,600 / flight</span></div>
+      <div class="metric-row"><span class="metric-label">Margin impact</span><span class="metric-val" style="color:var(--green);">Adds 30-50% margin</span></div>
+      <div class="metric-row"><span class="metric-label">Creates loyalty?</span><span class="metric-val" style="color:var(--green);">Yes (switching costs)</span></div>
+      <div class="metric-row"><span class="metric-label">Scalability</span><span class="metric-val">Near-zero marginal cost</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- PART 2: BACKGROUND                                           -->
+<!-- ============================================================ -->
+
+<section id="background" style="background: var(--surface);">
+  <div class="section-tag animate">Background</div>
+  <div class="section-title animate d1">Columbia vs. SC Airlines</div>
+  <div class="section-desc animate d2">Columbia is a low-cost, point-to-point carrier with 200 passengers per flight and 80% utilization. SC is a legacy hub-and-spoke carrier with 250 passengers and higher fares. Three structural differences drive the profitability gap.</div>
+
+  <div class="data-table-wrap animate d3">
+    <table class="data-table">
+      <thead><tr><th>Metric</th><th>Columbia</th><th>SC Airlines</th><th>Edge</th></tr></thead>
+      <tbody>
+        <tr><td>Model</td><td>Low-cost, Point-to-Point</td><td>Legacy, Hub-and-Spoke</td><td class="val">Different</td></tr>
+        <tr><td>Passengers / Flight</td><td class="val">200</td><td class="val">250</td><td class="val red">SC +25%</td></tr>
+        <tr><td>Avg Utilization</td><td class="val teal">79.7%</td><td class="val">73.3%</td><td class="val teal">Columbia</td></tr>
+        <tr><td>Avg Leisure Fare</td><td class="val">$307</td><td class="val">$403</td><td class="val red">SC +31%</td></tr>
+        <tr><td>Avg Business Fare</td><td class="val">$836</td><td class="val">$1,099</td><td class="val red">SC +31%</td></tr>
+        <tr><td>Gate Fees / Passenger</td><td class="val teal">$0</td><td class="val">$20.10</td><td class="val teal">Columbia</td></tr>
+        <tr><td>Revenue / Flight</td><td class="val">$63,104</td><td class="val">$122,591</td><td class="val red">SC ~2x</td></tr>
+        <tr><td>Revenue / Paying Pax</td><td class="val">$396</td><td class="val">$669</td><td class="val red">SC +69%</td></tr>
+        <tr><td>Profit / Flight</td><td class="val">$567</td><td class="val">$846</td><td class="val red">SC +49%</td></tr>
+        <tr><td>% Flights Profitable</td><td class="val">74.3%</td><td class="val">86.8%</td><td class="val red">SC</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="verdict-grid animate d4" style="margin-top: 2rem;">
+    <div class="verdict-card">
+      <span class="badge badge-amber">Leisure Travelers (Q4)</span>
+      <h3>Revenue = 200 &times; U &times; [BF + %L &times; (LF &minus; BF)]</h3>
+      <p style="margin-top: 0.8rem;">Since LF &minus; BF is negative ($307 &minus; $836 = <strong style="color:var(--coral);">&minus;$529</strong>), increasing %Leisure directly decreases revenue. Correlation with profit: &minus;0.24. Columbia already has 83.7% leisure travelers.</p>
+    </div>
+    <div class="verdict-card">
+      <span class="badge badge-teal">Business Fare Premium</span>
+      <h3>Business travelers pay 2.7&times; more</h3>
+      <div class="verdict-stat teal">$836 vs $307</div>
+      <p>Every percentage point shifted from business to leisure reduces per-flight revenue. The path to profitability runs through growing business share, not leisure volume.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- PART 3: ANALYSIS                                             -->
+<!-- ============================================================ -->
+
+<!-- Advertising Analysis -->
+<section id="analysis">
+  <div class="section-tag animate">Analysis</div>
+  <div class="section-title animate d1">Advertising is destroying our margins</div>
+  <div class="section-desc animate d2">Billboard consumes 115% of Columbia's profit cushion. Television is structurally impossible. Neither method is statistically profitable.</div>
+
+  <div class="insight-callout animate d3">
+    <div class="big-number">115%</div>
+    <div class="big-label">Billboard advertising costs consume more than Columbia's entire 2% profit margin per flight. The $1,450 fixed cost exceeds the average $1,262 pre-ad profit.</div>
+  </div>
+
+  <div class="verdict-grid animate d4">
+    <div class="verdict-card">
+      <span class="badge badge-red">Q2: Billboard Test</span>
+      <h3>Not Significantly Profitable</h3>
+      <div class="verdict-stat red">p = 0.47</div>
+      <p>One-sample right-tailed t-test on 1,622 billboard flights. Mean profit: $0.58. t-statistic: 0.07. We fail to reject H0. Billboard advertising does not produce statistically significant profit for Columbia.</p>
+    </div>
+    <div class="verdict-card">
+      <span class="badge badge-red">Q3: Television Test</span>
+      <h3>Not Testable, Structurally Unprofitable</h3>
+      <div class="verdict-stat red">n = 1</div>
+      <p>Only 1 television flight in dataset. Cannot compute t-test. That single flight lost $1,821. TV requires $202,500 revenue per flight to break even. Columbia averages $63,104. Zero flights clear the threshold.</p>
+    </div>
+  </div>
+
+  <div class="data-table-wrap animate d5">
+    <table class="data-table">
+      <thead><tr><th>Ad Method</th><th>Columbia Flights</th><th>Avg Profit</th><th>SC Avg Profit</th><th>% Profitable</th><th>Breakeven Rev</th></tr></thead>
+      <tbody>
+        <tr><td>None ($0)</td><td class="val">1,766</td><td class="val green">$1,088</td><td class="val">$1,582</td><td class="val green">100%</td><td class="val">N/A</td></tr>
+        <tr><td>Billboard ($1,450)</td><td class="val">1,622</td><td class="val red">$0.58</td><td class="val">$825</td><td class="val red">46.4%</td><td class="val">$72,500</td></tr>
+        <tr><td>Television ($4,050)</td><td class="val">1</td><td class="val red">-$1,821</td><td class="val">$4.86</td><td class="val red">0%</td><td class="val">$202,500</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Downturn Analysis -->
+<section style="background: var(--surface);">
+  <div class="section-tag animate">Analysis</div>
+  <div class="section-title animate d1">The downturn counterintuitively increases profit</div>
+  <div class="section-desc animate d2">Utilization drops 5 points, leisure share drops 15 points. But the mix shift toward business travelers more than compensates.</div>
+
+  <div class="insight-callout animate d3">
+    <div class="big-number">+28.4%</div>
+    <div class="big-label">Columbia's profit per flight increases from $567 to $728, driven by a revenue mix shift toward business travelers who pay 2.7&times; more than leisure travelers.</div>
+  </div>
+
+  <div class="data-table-wrap animate d4">
+    <table class="data-table">
+      <thead><tr><th>Metric</th><th>Pre-Downturn</th><th>Post-Downturn</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td>Mean Revenue</td><td class="val">$63,104</td><td class="val">$71,144</td><td class="val green">+$8,040 (+12.7%)</td></tr>
+        <tr><td>Mean Profit (All)</td><td class="val">$566.91</td><td class="val">$727.70</td><td class="val green">+$160.79 (+28.4%)</td></tr>
+        <tr><td>None: Profit</td><td class="val">$1,088</td><td class="val">$1,213</td><td class="val green">+$124</td></tr>
+        <tr><td>Billboard: Profit</td><td class="val">$0.58</td><td class="val">$201.18</td><td class="val green">+$201</td></tr>
+        <tr><td>Billboard: % Profitable</td><td class="val">46.4%</td><td class="val">67.9%</td><td class="val green">+21.5 pp</td></tr>
+        <tr><td>TV: Profit (n=1)</td><td class="val red">-$1,821</td><td class="val red">-$1,461</td><td class="val green">+$360</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="verdict-grid animate d5">
+    <div class="verdict-card">
+      <span class="badge badge-teal">In-Basket Q2</span>
+      <h3>Two-tailed test (answer c)</h3>
+      <p>"Changed" is non-directional. The downturn could have increased or decreased profitability, so we test for any difference from the original mean.</p>
+    </div>
+    <div class="verdict-card">
+      <span class="badge badge-green">In-Basket Q3</span>
+      <h3>Yes, the change is significant</h3>
+      <div class="verdict-stat green">p &lt; 0.0001</div>
+      <p>t = 15.64, n = 3,389. We reject H0. The economic downturn has significantly changed Columbia's average profitability. Direction: upward.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Competitive Comparison -->
+<section>
+  <div class="section-tag animate">Analysis</div>
+  <div class="section-title animate d1">Both airlines benefit, but SC maintains its lead</div>
+
+  <div class="compare-row animate d2">
+    <div class="compare-card">
+      <h3 style="color: var(--teal-glow);">Columbia Airlines</h3>
+      <div class="metric-row"><span class="metric-label">Profit change</span><span class="metric-val" style="color:var(--green);">+28.4%</span></div>
+      <div class="metric-row"><span class="metric-label">Pre-downturn profit</span><span class="metric-val">$567 / flight</span></div>
+      <div class="metric-row"><span class="metric-label">Post-downturn profit</span><span class="metric-val">$728 / flight</span></div>
+      <div class="metric-row"><span class="metric-label">Est. daily profit</span><span class="metric-val">$2.55M</span></div>
+      <div class="metric-row"><span class="metric-label">Est. annual profit</span><span class="metric-val">$930M</span></div>
+    </div>
+    <div class="compare-card">
+      <h3 style="color: var(--text-dim);">SC Airlines</h3>
+      <div class="metric-row"><span class="metric-label">Profit change</span><span class="metric-val" style="color:var(--green);">+23.4%</span></div>
+      <div class="metric-row"><span class="metric-label">Pre-downturn profit</span><span class="metric-val">$846 / flight</span></div>
+      <div class="metric-row"><span class="metric-label">Post-downturn profit</span><span class="metric-val">$1,044 / flight</span></div>
+      <div class="metric-row"><span class="metric-label">Est. daily profit</span><span class="metric-val">$5.64M</span></div>
+      <div class="metric-row"><span class="metric-label">Est. annual profit</span><span class="metric-val">$2.06B</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Loyalty Program Analysis -->
+<section style="background: var(--surface);">
+  <div class="section-tag animate">Analysis</div>
+  <div class="section-title animate d1">A loyalty program is worth more<br>than all advertising combined</div>
+  <div class="section-desc animate d2">Industry research shows loyalty programs generate billions in high-margin revenue decoupled from per-flight economics. Columbia's 130M annual passengers represent a massive untapped opportunity.</div>
+
+  <div class="insight-callout animate d3">
+    <div class="big-number">$1.04B</div>
+    <div class="big-label">Projected annual loyalty revenue at $8/passenger (moderate scenario). This exceeds Columbia's entire current operating profit of $724M.</div>
+  </div>
+
+  <div class="scenario-strip animate d4">
+    <div class="scenario-card">
+      <div class="sc-tag">Conservative</div>
+      <div class="sc-amount" style="color: var(--text-dim);">$390M</div>
+      <div class="sc-per">$3 per passenger</div>
+      <div class="sc-compare">Matches Frontier's current level</div>
+    </div>
+    <div class="scenario-card featured">
+      <div class="sc-tag" style="color: var(--teal);">Moderate (recommended)</div>
+      <div class="sc-amount" style="color: var(--teal-glow);">$1.04B</div>
+      <div class="sc-per">$8 per passenger</div>
+      <div class="sc-compare">+144% vs. current profit</div>
+    </div>
+    <div class="scenario-card">
+      <div class="sc-tag">Aggressive</div>
+      <div class="sc-amount" style="color: var(--amber);">$1.95B</div>
+      <div class="sc-per">$15 per passenger</div>
+      <div class="sc-compare">Approaching Southwest level</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!-- PART 4: RESTATE FINDINGS                                     -->
+<!-- ============================================================ -->
+
+<section id="findings">
+  <div class="section-tag animate">Findings Restated</div>
+  <div class="section-title animate d1">What the data tells us</div>
+  <div class="section-desc animate d2">Every question from the case has been answered. Every number has been validated. Here is what it all means for Columbia.</div>
+
+  <div class="insight-callout animate d3" style="text-align: left; padding: 2.5rem 3rem;">
+    <div style="display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: start;">
+      <div style="font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; color: var(--coral); line-height: 1;">1</div>
+      <div>
+        <div style="font-weight: 600; font-size: 1.05rem; margin-bottom: 0.3rem;">Advertising does not work at Columbia's revenue level.</div>
+        <div style="color: var(--text-dim); font-size: 0.88rem;">Billboard profit is $0.58/flight (p = 0.47, not significant). TV lost $1,821 on its only flight. Billboard consumes 115% of the margin. Only 25.9% of flights clear the $72,500 breakeven threshold. SC can advertise profitably because its revenue base is 2x larger. Columbia cannot.</div>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: start; margin-top: 1.5rem;">
+      <div style="font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; color: var(--teal-glow); line-height: 1;">2</div>
+      <div>
+        <div style="font-weight: 600; font-size: 1.05rem; margin-bottom: 0.3rem;">The economic downturn helps Columbia, not hurts it.</div>
+        <div style="color: var(--text-dim); font-size: 0.88rem;">Profit rises 28.4% because the 15-point drop in leisure travelers shifts the mix toward business fares ($836 vs $307). Revenue per flight actually increases from $63,104 to $71,144. This change is statistically significant (p < 0.0001, two-tailed). Both airlines benefit, but Columbia gains proportionally more.</div>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: start; margin-top: 1.5rem;">
+      <div style="font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; color: var(--green); line-height: 1;">3</div>
+      <div>
+        <div style="font-weight: 600; font-size: 1.05rem; margin-bottom: 0.3rem;">Increasing leisure travelers would reduce profitability.</div>
+        <div style="color: var(--text-dim); font-size: 0.88rem;">Leisure Fare minus Business Fare equals -$529. Every percentage point shifted toward leisure directly reduces revenue. Columbia already has 83.7% leisure travelers. The correlation between % leisure and profit is -0.24. Grow business share instead.</div>
+      </div>
+    </div>
+    <div style="display: grid; grid-template-columns: auto 1fr; gap: 1.5rem; align-items: start; margin-top: 1.5rem;">
+      <div style="font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; color: var(--amber); line-height: 1;">4</div>
+      <div>
+        <div style="font-weight: 600; font-size: 1.05rem; margin-bottom: 0.3rem;">A loyalty program could generate more than Columbia's entire operating profit.</div>
+        <div style="color: var(--text-dim); font-size: 0.88rem;">At $8/passenger across 130M annual passengers, a spend-based loyalty program with a co-branded credit card would generate $1.04B in annual revenue. Current operating profit is $724M. Southwest generates $3.6B from Rapid Rewards. This is the proven playbook for low-cost carriers.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="rec-grid animate d4" style="margin-top: 2rem;">
+    <div class="rec-card" style="border-top: 3px solid var(--coral);">
+      <div class="rec-num">01</div>
+      <h4>Cut Billboard Advertising</h4>
+      <p>Frees ~$2.4M/day. Statistically not profitable.</p>
+    </div>
+    <div class="rec-card" style="border-top: 3px solid var(--coral);">
+      <div class="rec-num">02</div>
+      <h4>Eliminate TV Advertising</h4>
+      <p>Zero flights clear the $202,500 breakeven.</p>
+    </div>
+    <div class="rec-card" style="border-top: 3px solid var(--teal);">
+      <div class="rec-num">03</div>
+      <h4>Launch Loyalty Program</h4>
+      <p>$390M-$1.04B annual revenue opportunity.</p>
+    </div>
+    <div class="rec-card" style="border-top: 3px solid var(--green);">
+      <div class="rec-num">04</div>
+      <h4>Grow Business Travelers</h4>
+      <p>2.7x fare premium. Downturn proves the math.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  Columbia Airlines Internal Analyst Briefing &middot; USC Marshall School of Business &middot; Economics Scenario B
+</footer>
+
+</body>
+</html>
